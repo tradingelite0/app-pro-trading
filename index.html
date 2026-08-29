@@ -1,0 +1,315 @@
+import logging
+import asyncio
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes, MessageHandler, filters
+
+# ==========================================
+# ⚙️ CONFIGURACIÓN
+# ==========================================
+BOT_TOKEN = "8807709089:AAF8k3vNKtLfenkOcfn0ZNDNdfYkjQFMtmk"
+ADMIN_ID = 8576917940
+
+# Datos de pago
+LINK_DE_PAGO = "https://mpago.li/2E3FTxy"
+PAYPAL_EMAIL = "tamytroyle70@gmail.com"
+BINANCE_WALLET = "TCNKEnVSQ1eGoRRHGykwAkH77E65qGJcwd"
+BINANCE_RED = "TRC20"
+SOPORTE_USERNAME = "@Cliente_Bott"
+
+BANCO_ALIAS = "Portugal.45"
+BANCO_CVU = "0000139300000005626304"
+BANCO_TITULAR = "Leonardo Gabriel Portugal"
+
+# APP PRO TRADING (cambia la URL cuando la publiques en GitHub)
+MINIAPP_URL = "https://TU_USUARIO.github.io/app-pro-trading"
+ACCESS_CODE = "ELITE2026"
+
+# ==========================================
+# 📚 CURSOS VERIFICADOS
+# ==========================================
+CURSOS = {
+    "💻 Programación y Videojuegos": [
+        "Python: De Cero a Experto",
+        "Desarrollo de Videojuegos en Unity 3D",
+        "Desarrollo de Videojuegos en Unity 2D"
+    ],
+    "🔒 Ciberseguridad y Hacking Ético": [
+        "Pack de Hacking Ético y Ciberseguridad",
+        "Curso de Seguridad Informática Completo"
+    ],
+    "📈 Marketing y Ventas": [
+        "Facebook Ads (Estrategias y Campañas)",
+        "Amazon FBA (Importación y Ventas)",
+        "Pack Dropshipping Completo",
+        "+570 Libros de Finanzas, Marketing y Ventas"
+    ],
+    "🤖 Inteligencia Artificial (IA)": [
+        "Optimiza tu Vida con IA - 50 Tareas ChatGPT",
+        "Diseño de Logotipos con IA",
+        "IA para Generar Ingresos y Monetización"
+    ],
+    "📊 Trading": [
+        "Trading Psicológico"
+    ],
+    "🔧 Reparación de Dispositivos": [
+        "Reparación de Consolas (PS4, PS3, Xbox)",
+        "Reparación de Impresoras",
+        "Reparación de Discos Duros y Recuperación de Datos"
+    ],
+    "🌍 Idiomas": [
+        "Pack Completo de Cursos de Inglés"
+    ],
+    "🛠️ Oficios y Habilidades": [
+        "Curso de Cerrajería (Apertura de puertas)",
+        "Mecánica de Bicicletas"
+    ],
+    "🧠 Desarrollo Personal": [
+        "Mejora tu Memoria en 5 Días"
+    ]
+}
+
+LINKS_REALES = {
+    "Python: De Cero a Experto": "https://drive.google.com/drive/folders/1Kox0fLPqZRk960PjmcfKAotuioeTTgm9",
+    "Desarrollo de Videojuegos en Unity 3D": "https://drive.google.com/drive/u/0/folders/14KF8hodBCwtSMqNMxNSB4ilxgwPW9A7N",
+    "Desarrollo de Videojuegos en Unity 2D": "https://drive.google.com/drive/u/0/folders/1UB_rDpjlSTCCvhSO-9f5PREcNtwMx755",
+    "Pack de Hacking Ético y Ciberseguridad": "https://drive.google.com/drive/folders/1dTm8occc88JF1_HVeEd94bsFcvkCyeiI",
+    "Curso de Seguridad Informática Completo": "https://drive.google.com/drive/u/0/folders/1KPgjM1TOVmVJTWmkNvNddWYkkEzE9X6B",
+    "Facebook Ads (Estrategias y Campañas)": "https://drive.google.com/drive/folders/1MtYQKBl40xJBBItEfoaueJxgAZIjqZ3Z?usp=sharing",
+    "Amazon FBA (Importación y Ventas)": "https://drive.google.com/drive/u/0/folders/1BZLywl_4DriRI3XjwQDff6w7-tVH8W_v",
+    "Pack Dropshipping Completo": "https://drive.google.com/drive/folders/171xUOe3S_ek9eRzzSVGcsVMV2V1wg-O4",
+    "+570 Libros de Finanzas, Marketing y Ventas": "https://drive.google.com/drive/folders/1Ao-F8_kd6rfA-ipOvJNX9lCwovBkfG8G",
+    "Optimiza tu Vida con IA - 50 Tareas ChatGPT": "https://drive.google.com/drive/folders/1jNHD11ocvZVCix3v-huoQQc7w6bOl72M",
+    "Diseño de Logotipos con IA": "https://drive.google.com/drive/folders/1-TFfuGm3JvWAxKhVUI-hQJLTPs0yLLeE",
+    "IA para Generar Ingresos y Monetización": "https://drive.google.com/drive/u/3/folders/1Xl7CJsbE4qtbXyYD5csTlWJi9XIqJHtc",
+    "Trading Psicológico": "https://mega.nz/folder/bJgRgaDZ#kCymEKwKQXmWwvX8PgHBcA",
+    "Reparación de Consolas (PS4, PS3, Xbox)": "https://drive.google.com/drive/folders/1ywUxpK-AQ1mQOXDJvF3BjxaR9ZkBfNZM",
+    "Reparación de Impresoras": "https://drive.google.com/drive/u/0/folders/1BCf4FzjqGuIGvr7vioETyXzVWH6_ejfO",
+    "Reparación de Discos Duros y Recuperación de Datos": "https://mega.nz/folder/CNwUkQoL#euxxjOW95TvUbQ20WqslIg",
+    "Pack Completo de Cursos de Inglés": "https://drive.google.com/drive/u/0/folders/1Qs3LsKrAHSbUIqTP9VB9hdmGGAcUZL3_",
+    "Curso de Cerrajería (Apertura de puertas)": "https://drive.google.com/drive/folders/140X7PpXOt9s2Zp_9dA1mPVGrXgp5Iutl",
+    "Mecánica de Bicicletas": "https://mega.nz/folder/wEVgTBiB#1s_20ZK3jhRSNMYvvP757g",
+    "Mejora tu Memoria en 5 Días": "https://drive.google.com/drive/folders/1vNLfOgxZMeDMNRgKeTSNZc40SnRlxJtG"
+}
+
+# ==========================================
+# 🤖 FUNCIONES DEL BOT
+# ==========================================
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    keyboard = []
+    for categoria in CURSOS.keys():
+        keyboard.append([InlineKeyboardButton(categoria, callback_data=f"CAT_{categoria}")])
+    
+    keyboard.append([InlineKeyboardButton("💳 PACK COMPLETO - $5 USD ($7,573.73 ARS)", callback_data="PACK")])
+    keyboard.append([InlineKeyboardButton("⚡ APP PRO TRADING - $5 USD ($7,573.73 ARS)", callback_data="MINIAPP")])
+    keyboard.append([InlineKeyboardButton("💰 Ver Formas de Pago", callback_data="PAGOS")])
+    
+    await update.message.reply_text(
+        "👋 *¡Bienvenido a Cursos Digitales!*\n\n"
+        "📚 Accede a cursos premium verificados.\n\n"
+        "💡 *Los botones son informativos. Para acceder, compra el pack completo.*",
+        reply_markup=InlineKeyboardMarkup(keyboard),
+        parse_mode="Markdown"
+    )
+
+async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    data = query.data
+    
+    if data.startswith("CAT_"):
+        categoria = data.replace("CAT_", "")
+        cursos = CURSOS.get(categoria, [])
+        msg = f"*{categoria}*\n\n"
+        for i, curso in enumerate(cursos, 1):
+            msg += f"{i}. {curso}\n"
+        msg += "\n💡 *Compra el Pack Completo para acceder*"
+        keyboard = [[InlineKeyboardButton("🔙 Volver", callback_data="MENU")]]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    
+    elif data == "PACK":
+        msg = "💳 *PACK COMPLETO*\n\n📦 Acceso a TODOS los cursos\n💰 *$5 USD* ($7,573.73 ARS)\n\nElige una opción:"
+        keyboard = [
+            [InlineKeyboardButton("💵 Pagar con Tarjeta", url=LINK_DE_PAGO)],
+            [InlineKeyboardButton("🏦 Otros Métodos", callback_data="OTROS_PAGOS")],
+            [InlineKeyboardButton("💬 Consultar Soporte", url="https://t.me/Cliente_Bott")],
+            [InlineKeyboardButton("📤 Enviar Comprobante", callback_data="ENVIAR_COMP")],
+            [InlineKeyboardButton("🔙 Volver", callback_data="MENU")]
+        ]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    
+    elif data == "MINIAPP":
+        msg = (
+            "⚡ *APP PRO TRADING*\n\n"
+            "📈 *Operá a través de señales con IA en tiempo real:*\n\n"
+            "• Señales con IA al instante\n"
+            "• Gráficos en vivo animados\n"
+            "• 29 divisas con buscador\n"
+            "• Temporizadores 1m, 2m, 3m y 5m\n"
+            "• Historial de operaciones\n\n"
+            "💰 *Precio: $5 USD* (aprox. *$7,573.73 ARS*)\n\n"
+            "Selecciona una opción:"
+        )
+        keyboard = [
+            [InlineKeyboardButton("💵 Pagar con Tarjeta", url=LINK_DE_PAGO)],
+            [InlineKeyboardButton("🏦 Otros Métodos", callback_data="OTROS_PAGOS")],
+            [InlineKeyboardButton("📤 Enviar Comprobante", callback_data="ENVIAR_COMP_MINI")],
+            [InlineKeyboardButton("💬 Consultar Soporte", url="https://t.me/Cliente_Bott")],
+            [InlineKeyboardButton("🔙 Volver", callback_data="MENU")]
+        ]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    
+    elif data == "PAGOS":
+        msg = (f"*FORMAS DE PAGO*\n\n"
+               f"1️⃣ *Tarjeta/MP:* {LINK_DE_PAGO}\n\n"
+               f"2️⃣ *Transferencia:*\nAlias: {BANCO_ALIAS}\nCVU: {BANCO_CVU}\nTitular: {BANCO_TITULAR}\n\n"
+               f"3️⃣ *PayPal:* {PAYPAL_EMAIL}\n\n"
+               f"4️⃣ *Binance USDT:* {BINANCE_WALLET}\n\n"
+               f"5️⃣ *Otras:* {SOPORTE_USERNAME}\n\n"
+               f"*Precio: $5 USD*")
+        keyboard = [
+            [InlineKeyboardButton("💵 Pagar Ahora", url=LINK_DE_PAGO)],
+            [InlineKeyboardButton("💬 Soporte", url="https://t.me/Cliente_Bott")],
+            [InlineKeyboardButton("🔙 Volver", callback_data="MENU")]
+        ]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    
+    elif data == "OTROS_PAGOS":
+        msg = (f"*MÉTODOS DE PAGO*\n\n"
+               f"*Transferencia:*\nAlias: {BANCO_ALIAS}\nCVU: {BANCO_CVU}\nTitular: {BANCO_TITULAR}\n\n"
+               f"*PayPal:* {PAYPAL_EMAIL}\n\n"
+               f"*Binance:* {BINANCE_WALLET}\n\n"
+               f"💡 *Copia y pega los datos*")
+        keyboard = [
+            [InlineKeyboardButton("💬 Soporte", url="https://t.me/Cliente_Bott")],
+            [InlineKeyboardButton("📤 Enviar Comprobante", callback_data="ENVIAR_COMP")],
+            [InlineKeyboardButton("🔙 Volver", callback_data="PACK")]
+        ]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+    
+    elif data == "ENVIAR_COMP":
+        msg = "📸 *ENVÍA TU COMPROBANTE*\n\n*Producto: PACK COMPLETO*\n\nEnvía una foto/captura del pago.\n\n👇 *Toca abajo y envía la imagen:*"
+        keyboard = [
+            [InlineKeyboardButton("📸 Adjuntar Imagen", callback_data="AVISO_FOTO")],
+            [InlineKeyboardButton("🔙 Volver", callback_data="PACK")]
+        ]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+        context.user_data['esperando_foto'] = True
+        context.user_data['tipo_compra'] = 'cursos'
+    
+    elif data == "ENVIAR_COMP_MINI":
+        msg = "📸 *ENVÍA TU COMPROBANTE*\n\n*Producto: APP PRO TRADING*\n\nEnvía una foto/captura del pago.\n\n👇 *Toca abajo y envía la imagen:*"
+        keyboard = [
+            [InlineKeyboardButton("📸 Adjuntar Imagen", callback_data="AVISO_FOTO")],
+            [InlineKeyboardButton("🔙 Volver", callback_data="MINIAPP")]
+        ]
+        await query.edit_message_text(msg, reply_markup=InlineKeyboardMarkup(keyboard), parse_mode="Markdown")
+        context.user_data['esperando_foto'] = True
+        context.user_data['tipo_compra'] = 'miniapp'
+    
+    elif data == "AVISO_FOTO":
+        await query.answer("👉 Envía la foto AHORA en este chat")
+    
+    elif data == "MENU":
+        keyboard = []
+        for categoria in CURSOS.keys():
+            keyboard.append([InlineKeyboardButton(categoria, callback_data=f"CAT_{categoria}")])
+        keyboard.append([InlineKeyboardButton("💳 PACK COMPLETO - $5 USD ($7,573.73 ARS)", callback_data="PACK")])
+        keyboard.append([InlineKeyboardButton("⚡ APP PRO TRADING - $5 USD ($7,573.73 ARS)", callback_data="MINIAPP")])
+        keyboard.append([InlineKeyboardButton("💰 Ver Formas de Pago", callback_data="PAGOS")])
+        
+        await query.edit_message_text(
+            "👋 *¡Bienvenido a Cursos Digitales!*\n\n📚 Accede a cursos premium verificados.\n\n💡 *Los botones son informativos. Para acceder, compra el pack completo.*",
+            reply_markup=InlineKeyboardMarkup(keyboard),
+            parse_mode="Markdown"
+        )
+    
+    elif data.startswith("OK_"):
+        partes = data.split("_")
+        user_id = int(partes[1])
+        tipo = partes[2] if len(partes) > 2 else "cursos"
+        
+        try:
+            if tipo == "miniapp":
+                msg = (
+                    "⚡ *¡PAGO APROBADO! - APP PRO TRADING*\n\n"
+                    f"🔗 *Abrí la App:* {MINIAPP_URL}\n"
+                    f"🔑 *Código de acceso:* {ACCESS_CODE}\n\n"
+                    "📖 *Cómo usar:*\n"
+                    "1. Abrí el link\n"
+                    "2. Ingresá el código\n"
+                    "3. Seguí la guía de bienvenida\n"
+                    "4. ¡A operar con señales!\n\n"
+                    f"💬 Soporte: {SOPORTE_USERNAME}"
+                )
+                await context.bot.send_message(user_id, msg, parse_mode="Markdown", disable_web_page_preview=True)
+            else:
+                await context.bot.send_message(user_id, "🎉 *¡PAGO APROBADO!*\n\n📦 *PACK COMPLETO DE CURSOS*\n\nTe enviamos los cursos por categorías:\n", parse_mode="Markdown")
+                for cat, cursos in CURSOS.items():
+                    msg = f"*{cat}*\n" + "-" * 30 + "\n"
+                    for curso in cursos:
+                        link = LINKS_REALES.get(curso, "#")
+                        msg += f"• {curso}\n{link}\n\n"
+                    await context.bot.send_message(user_id, msg, disable_web_page_preview=True)
+                    await asyncio.sleep(0.3)
+                await context.bot.send_message(user_id, f"💡 *Consejo:* Agrega las carpetas a tu Google Drive\n\n⚠️ Si algo no funciona: {SOPORTE_USERNAME}", parse_mode="Markdown")
+            
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text("✅ *Enviado correctamente al usuario*", parse_mode="Markdown")
+        except Exception as e:
+            print(f"Error: {e}")
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text(f"❌ Error: {e}")
+    
+    elif data.startswith("NO_"):
+        user_id = int(data.split("_")[1])
+        try:
+            await context.bot.send_message(user_id, "❌ *Comprobante rechazado*\n\nVerifica los datos y vuelve a enviarlo.")
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text("❌ *Usuario notificado del rechazo*", parse_mode="Markdown")
+        except Exception as e:
+            await query.edit_message_reply_markup(reply_markup=None)
+            await query.message.reply_text(f"❌ Error: {e}")
+
+async def recibir_foto(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.user_data.get('esperando_foto'):
+        await update.message.reply_text("⚠️ Primero presiona 'Enviar Comprobante'")
+        return
+    
+    user_id = update.effective_user.id
+    username = update.effective_user.username or "Usuario"
+    tipo = context.user_data.get('tipo_compra', 'cursos')
+    producto = "APP PRO TRADING" if tipo == "miniapp" else "PACK COMPLETO"
+    
+    await context.bot.send_photo(
+        chat_id=ADMIN_ID,
+        photo=update.message.photo[-1].file_id,
+        caption=f"🔔 *NUEVO PAGO*\n👤 @{username} (ID: {user_id})\n🛒 *Producto: {producto}*",
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("✅ APROBAR", callback_data=f"OK_{user_id}_{tipo}")],
+            [InlineKeyboardButton("❌ RECHAZAR", callback_data=f"NO_{user_id}_{tipo}")]
+        ])
+    )
+    
+    await update.message.reply_text("✅ *Comprobante recibido*\n\n⏱️ *Se liberará en 5 min - 6 horas*\n¡Gracias por tu paciencia!")
+    context.user_data['esperando_foto'] = False
+
+async def bloquear_texto(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.delete()
+    await update.message.reply_text("⚠️ *Usa los botones del menú*", parse_mode="Markdown")
+
+# ==========================================
+# 🚀 INICIO
+# ==========================================
+if __name__ == "__main__":
+    logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO)
+    print("🤖 Bot de Cursos + APP PRO TRADING iniciado...")
+    app = Application.builder().token(BOT_TOKEN).build()
+    
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CallbackQueryHandler(button_handler))
+    app.add_handler(MessageHandler(filters.PHOTO, recibir_foto))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bloquear_texto))
+    
+    print("✅ ¡Bot corriendo!")
+    app.run_polling(allowed_updates=Update.ALL_TYPES)
